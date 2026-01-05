@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xuất chuồng bán - Trang Trại Xanh</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                    <path d="M50 20 L35 40 L50 35 L65 40 Z" fill="#FFF"/>
+                    <rect x="45" y="35" width="10" height="25" fill="#8B4513"/>
+                    <path d="M30 60 Q50 50 70 60 L70 75 Q50 85 30 75 Z" fill="#FFD700"/>
+                    <circle cx="40" cy="68" r="3" fill="#FFF"/>
+                    <circle cx="60" cy="68" r="3" fill="#FFF"/>
+                </svg>
+            </div>
+            <div class="app-title">
+                <h1>Trang Trại Xanh</h1>
+                <p>Xuất chuồng bán</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="user-info">
+                <span class="user-name">Admin</span>
+                <span class="user-mode">Chế độ demo</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h2>Quản lý Chăn nuôi</h2>
+            <nav>
+                <a href="dashboard.html">Tổng quan</a>
+                <a href="animals.html">Vật nuôi</a>
+                <a href="vaccinations.html">Tiêm phòng</a>
+                <a href="care.html">Chăm sóc</a>
+                <a href="feeding.html">Thức ăn</a>
+                <a href="weight.html">Cân nặng</a>
+                <a href="animal_sales.html" class="active">Xuất chuồng bán</a>
+            </nav>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1>Xuất chuồng bán</h1>
+                <button class="btn btn-primary" onclick="showAddModal()">+ Thêm đơn bán</button>
+            </div>
+
+            <!-- Thống kê nhanh -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Đã bán (tháng này)</h3>
+                    <p class="stat-number" id="monthSold">0 con</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Doanh thu tháng</h3>
+                    <p class="stat-number" id="monthRevenue">0 ₫</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Tổng đã bán</h3>
+                    <p class="stat-number" id="totalSold">0 con</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Tổng doanh thu</h3>
+                    <p class="stat-number" id="totalRevenue">0 ₫</p>
+                </div>
+            </div>
+
+            <div class="filters">
+                <input type="text" id="searchInput" placeholder="Tìm kiếm khách hàng, mã vật nuôi..." onkeyup="filterSales()">
+                <select id="typeFilter" onchange="filterSales()">
+                    <option value="">Tất cả loại</option>
+                    <option value="Heo">Heo</option>
+                    <option value="Bò">Bò</option>
+                    <option value="Gà">Gà</option>
+                    <option value="Vịt">Vịt</option>
+                </select>
+                <select id="paymentFilter" onchange="filterSales()">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="Đã thanh toán">Đã thanh toán</option>
+                    <option value="Chưa thanh toán">Chưa thanh toán</option>
+                    <option value="Thanh toán một phần">Thanh toán một phần</option>
+                </select>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table id="salesTable">
+                        <thead>
+                            <tr>
+                                <th>Ngày bán</th>
+                                <th>Vật nuôi</th>
+                                <th>Khách hàng</th>
+                                <th>Cân nặng</th>
+                                <th>Đơn giá</th>
+                                <th>Tổng tiền</th>
+                                <th>Thanh toán</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salesTableBody">
+                            <tr>
+                                <td colspan="8" class="loading">Đang tải dữ liệu...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Thống kê theo loại -->
+            <div class="card">
+                <h3>Thống kê bán theo loại vật nuôi</h3>
+                <div id="typeChart"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal thêm/sửa đơn bán -->
+    <div id="salesModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Thêm đơn bán mới</h2>
+            <form id="salesForm" onsubmit="handleSubmit(event)">
+                <input type="hidden" id="salesId">
+                
+                <div class="form-group">
+                    <label for="animalSelect">Vật nuôi: *</label>
+                    <select id="animalSelect" name="animal_id" required>
+                        <option value="">-- Chọn vật nuôi --</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="saleDate">Ngày bán: *</label>
+                        <input type="date" id="saleDate" name="sale_date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="weightAtSale">Cân nặng khi bán (kg):</label>
+                        <input type="number" id="weightAtSale" name="weight_at_sale" step="0.1" min="0" onchange="calculateTotal()">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="buyerName">Tên khách hàng: *</label>
+                    <input type="text" id="buyerName" name="buyer_name" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="buyerPhone">Số điện thoại:</label>
+                        <input type="tel" id="buyerPhone" name="buyer_phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="transportMethod">Phương thức vận chuyển:</label>
+                        <input type="text" id="transportMethod" name="transport_method" placeholder="Xe tải, xe máy...">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="buyerAddress">Địa chỉ khách hàng:</label>
+                    <textarea id="buyerAddress" name="buyer_address" rows="2" placeholder="Địa chỉ giao hàng..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="unitPrice">Đơn giá (VNĐ/kg hoặc VNĐ/con): *</label>
+                        <input type="number" id="unitPrice" name="unit_price" step="1000" min="0" required onchange="calculateTotal()">
+                    </div>
+                    <div class="form-group">
+                        <label for="totalAmount">Tổng tiền (VNĐ): *</label>
+                        <input type="number" id="totalAmount" name="total_amount" step="1000" min="0" required readonly>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="paymentMethod">Phương thức thanh toán: *</label>
+                        <select id="paymentMethod" name="payment_method" required>
+                            <option value="">-- Chọn phương thức --</option>
+                            <option value="Tiền mặt">Tiền mặt</option>
+                            <option value="Chuyển khoản">Chuyển khoản</option>
+                            <option value="Trả góp">Trả góp</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentStatus">Trạng thái thanh toán: *</label>
+                        <select id="paymentStatus" name="payment_status" required>
+                            <option value="">-- Chọn trạng thái --</option>
+                            <option value="Đã thanh toán">Đã thanh toán</option>
+                            <option value="Chưa thanh toán">Chưa thanh toán</option>
+                            <option value="Thanh toán một phần">Thanh toán một phần</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Ghi chú:</label>
+                    <textarea id="notes" name="notes" rows="3" placeholder="Ghi chú về đơn bán..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let sales = [];
+        let animals = [];
+        let isEditing = false;
+        let statistics = {};
+
+        // Load dữ liệu khi trang được tải
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSales();
+            loadAnimals();
+            loadStatistics();
+            
+            // Set ngày mặc định là hôm nay
+            document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
+        });
+
+        async function loadSales() {
+            try {
+                const response = await fetch('../api/api_animal_sales.php?action=list');
+                const result = await response.json();
+                
+                if (result.success) {
+                    sales = result.data;
+                    renderSales(sales);
+                } else {
+                    console.error('Lỗi:', result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                document.getElementById('salesTableBody').innerHTML = '<tr><td colspan="8" class="error">Lỗi tải dữ liệu</td></tr>';
+            }
+        }
+
+        async function loadAnimals() {
+            try {
+                const response = await fetch('../api/api_animal_sales.php?action=get_available_animals');
+                const result = await response.json();
+                
+                if (result.success) {
+                    animals = result.data;
+                    const select = document.getElementById('animalSelect');
+                    select.innerHTML = '<option value="">-- Chọn vật nuôi --</option>';
+                    animals.forEach(animal => {
+                        select.innerHTML += `<option value="${animal.id}">${animal.code} - ${animal.type} ${animal.gender} (${animal.age} tháng)</option>`;
+                    });
+                }
+            } catch (error) {
+                console.error('Lỗi tải danh sách vật nuôi:', error);
+            }
+        }
+
+        async function loadStatistics() {
+            try {
+                const response = await fetch('../api/api_animal_sales.php?action=statistics');
+                const result = await response.json();
+                
+                if (result.success) {
+                    statistics = result.data;
+                    updateStatistics();
+                    renderTypeChart();
+                }
+            } catch (error) {
+                console.error('Lỗi tải thống kê:', error);
+            }
+        }
+
+        function updateStatistics() {
+            document.getElementById('totalSold').textContent = statistics.total_sold + ' con';
+            document.getElementById('totalRevenue').textContent = formatCurrency(statistics.total_revenue);
+            document.getElementById('monthRevenue').textContent = formatCurrency(statistics.month_revenue);
+            
+            // Tính số con bán trong tháng
+            const currentMonth = new Date().getMonth() + 1;
+            const currentYear = new Date().getFullYear();
+            const monthSales = sales.filter(sale => {
+                const saleDate = new Date(sale.sale_date);
+                return saleDate.getMonth() + 1 === currentMonth && saleDate.getFullYear() === currentYear;
+            });
+            document.getElementById('monthSold').textContent = monthSales.length + ' con';
+        }
+
+        function renderSales(data) {
+            const tbody = document.getElementById('salesTableBody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="no-data">Chưa có dữ liệu bán hàng</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.map(sale => `
+                <tr>
+                    <td><strong>${sale.sale_date}</strong></td>
+                    <td>
+                        <strong>${sale.animal_code}</strong><br>
+                        <small>${sale.animal_type} ${sale.gender}</small>
+                    </td>
+                    <td>
+                        <strong>${sale.buyer_name}</strong>
+                        ${sale.buyer_phone ? `<br><small>${sale.buyer_phone}</small>` : ''}
+                    </td>
+                    <td>${sale.weight_at_sale ? sale.weight_at_sale + ' kg' : '-'}</td>
+                    <td>${formatCurrency(sale.unit_price)}</td>
+                    <td><strong>${formatCurrency(sale.total_amount)}</strong></td>
+                    <td>
+                        <span class="badge badge-${getPaymentBadge(sale.payment_status)}">${sale.payment_status}</span><br>
+                        <small>${sale.payment_method}</small>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="editSale(${sale.id})">Sửa</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteSale(${sale.id})">Xóa</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderTypeChart() {
+            const element = document.getElementById('typeChart');
+            if (!statistics.by_type || statistics.by_type.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có dữ liệu bán hàng</p>';
+                return;
+            }
+            
+            let html = '<div class="chart-bars">';
+            const maxValue = Math.max(...statistics.by_type.map(item => item.count));
+            
+            statistics.by_type.forEach(item => {
+                const percentage = (item.count / maxValue) * 100;
+                html += `
+                    <div class="chart-item">
+                        <span class="chart-label">${item.type}</span>
+                        <div class="chart-bar-container">
+                            <div class="chart-bar" style="width: ${percentage}%"></div>
+                        </div>
+                        <span class="chart-value">${item.count} con - ${formatCurrency(item.revenue)}</span>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            element.innerHTML = html;
+        }
+
+        function getPaymentBadge(status) {
+            const badges = {
+                'Đã thanh toán': 'success',
+                'Chưa thanh toán': 'danger',
+                'Thanh toán một phần': 'warning'
+            };
+            return badges[status] || 'secondary';
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('vi-VN', {
+                style: 'currency',
+                currency: 'VND'
+            }).format(amount || 0);
+        }
+
+        function calculateTotal() {
+            const weight = parseFloat(document.getElementById('weightAtSale').value) || 1;
+            const unitPrice = parseFloat(document.getElementById('unitPrice').value) || 0;
+            const total = weight * unitPrice;
+            document.getElementById('totalAmount').value = total;
+        }
+
+        function filterSales() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const typeFilter = document.getElementById('typeFilter').value;
+            const paymentFilter = document.getElementById('paymentFilter').value;
+
+            const filtered = sales.filter(sale => {
+                const matchesSearch = !searchTerm || 
+                    sale.buyer_name.toLowerCase().includes(searchTerm) ||
+                    sale.animal_code.toLowerCase().includes(searchTerm) ||
+                    (sale.buyer_phone && sale.buyer_phone.includes(searchTerm));
+                
+                const matchesType = !typeFilter || sale.animal_type === typeFilter;
+                const matchesPayment = !paymentFilter || sale.payment_status === paymentFilter;
+
+                return matchesSearch && matchesType && matchesPayment;
+            });
+
+            renderSales(filtered);
+        }
+
+        function showAddModal() {
+            isEditing = false;
+            document.getElementById('modalTitle').textContent = 'Thêm đơn bán mới';
+            document.getElementById('salesForm').reset();
+            document.getElementById('salesId').value = '';
+            document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('salesModal').style.display = 'block';
+        }
+
+        async function editSale(id) {
+            try {
+                const response = await fetch(`../api/api_animal_sales.php?action=get&id=${id}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    isEditing = true;
+                    const sale = result.data;
+                    
+                    document.getElementById('modalTitle').textContent = 'Sửa thông tin đơn bán';
+                    document.getElementById('salesId').value = sale.id;
+                    document.getElementById('animalSelect').value = sale.animal_id;
+                    document.getElementById('saleDate').value = sale.sale_date;
+                    document.getElementById('buyerName').value = sale.buyer_name;
+                    document.getElementById('buyerPhone').value = sale.buyer_phone || '';
+                    document.getElementById('buyerAddress').value = sale.buyer_address || '';
+                    document.getElementById('weightAtSale').value = sale.weight_at_sale || '';
+                    document.getElementById('unitPrice').value = sale.unit_price;
+                    document.getElementById('totalAmount').value = sale.total_amount;
+                    document.getElementById('paymentMethod').value = sale.payment_method;
+                    document.getElementById('paymentStatus').value = sale.payment_status;
+                    document.getElementById('transportMethod').value = sale.transport_method || '';
+                    document.getElementById('notes').value = sale.notes || '';
+                    
+                    document.getElementById('salesModal').style.display = 'block';
+                } else {
+                    alert('❌ Lỗi: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                alert('❌ Có lỗi xảy ra!');
+            }
+        }
+
+        async function deleteSale(id) {
+            if (!confirm('Bạn có chắc muốn xóa đơn bán này?\n\nLưu ý: Vật nuôi sẽ được khôi phục trạng thái "Đang nuôi"')) return;
+
+            try {
+                const formData = new FormData();
+                formData.append('id', id);
+
+                const response = await fetch('../api/api_animal_sales.php?action=delete', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('✅ ' + result.message);
+                    loadSales();
+                    loadAnimals(); // Reload để cập nhật danh sách vật nuôi có thể bán
+                    loadStatistics();
+                } else {
+                    alert('❌ Lỗi: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                alert('❌ Có lỗi xảy ra!');
+            }
+        }
+
+        async function handleSubmit(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const action = isEditing ? 'update' : 'add';
+            
+            if (isEditing) {
+                formData.append('id', document.getElementById('salesId').value);
+            }
+
+            try {
+                const response = await fetch(`../api/api_animal_sales.php?action=${action}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('✅ ' + result.message);
+                    closeModal();
+                    loadSales();
+                    loadAnimals(); // Reload để cập nhật danh sách vật nuôi
+                    loadStatistics();
+                } else {
+                    alert('❌ Lỗi: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                alert('❌ Có lỗi xảy ra!');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('salesModal').style.display = 'none';
+        }
+
+        // Đóng modal khi click bên ngoài
+        window.onclick = function(event) {
+            const modal = document.getElementById('salesModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>

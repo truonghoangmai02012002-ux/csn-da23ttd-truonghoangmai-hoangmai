@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Chăm sóc</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <!-- Header với logo và thanh công cụ -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                    <path d="M50 20 L35 40 L50 35 L65 40 Z" fill="#FFF"/>
+                    <rect x="45" y="35" width="10" height="25" fill="#8B4513"/>
+                    <path d="M30 60 Q50 50 70 60 L70 75 Q50 85 30 75 Z" fill="#FFD700"/>
+                    <circle cx="40" cy="68" r="3" fill="#FFF"/>
+                    <circle cx="60" cy="68" r="3" fill="#FFF"/>
+                </svg>
+            </div>
+            <div class="app-title">
+                <h1>Trang Trại Xanh</h1>
+                <p>Hệ thống quản lý chăn nuôi thông minh</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <nav class="top-nav">
+                <a href="#" onclick="showAbout()">Giới thiệu</a>
+                <a href="#" onclick="showHelp()">Trợ giúp</a>
+                <a href="#" onclick="handleLogout()">Đăng xuất</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h2>Quản lý Chăn nuôi</h2>
+            <nav>
+                <a href="dashboard.html">Tổng quan</a>
+                <a href="animals.html">Vật nuôi</a>
+                <a href="vaccinations.html">Tiêm phòng</a>
+                <a href="care.html" class="active">Chăm sóc</a>
+                <a href="feeding.html">Thức ăn</a>
+                <a href="weight.html">Cân nặng</a>
+                <a href="animal_sales.html">Xuất chuồng bán</a>
+            </nav>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1>Quản lý Chăm sóc</h1>
+                <button onclick="showAddModal()" class="btn btn-primary">+ Thêm lịch chăm sóc</button>
+            </div>
+
+            <div class="card">
+                <div id="careList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal thêm/sửa -->
+    <div id="careModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Thêm lịch chăm sóc</h2>
+            <form id="careForm" onsubmit="saveCare(event)">
+                <input type="hidden" id="careId">
+                <div class="form-group">
+                    <label>Chọn vật nuôi *</label>
+                    <select id="animal_id" required>
+                        <option value="">-- Chọn vật nuôi --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Loại chăm sóc *</label>
+                    <input type="text" id="care_type" placeholder="VD: Khám sức khỏe, Tắm rửa..." required>
+                </div>
+                <div class="form-group">
+                    <label>Ngày chăm sóc *</label>
+                    <input type="date" id="care_date" required>
+                </div>
+                <div class="form-group">
+                    <label>Mô tả</label>
+                    <textarea id="description" rows="3" placeholder="Mô tả chi tiết..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Trạng thái</label>
+                    <select id="status">
+                        <option value="Chưa thực hiện">Chưa thực hiện</option>
+                        <option value="Đã thực hiện">Đã thực hiện</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        async function loadAnimals() {
+            try {
+                const response = await fetch('../api/api_animals.php?action=list');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const select = document.getElementById('animal_id');
+                    select.innerHTML = '<option value="">-- Chọn vật nuôi --</option>';
+                    result.data.forEach(animal => {
+                        select.innerHTML += `<option value="${animal.id}">${animal.code} - ${animal.type}</option>`;
+                    });
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        async function loadCare() {
+            try {
+                const response = await fetch('../api/api_care.php?action=list');
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderCare(result.data);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        function renderCare(care) {
+            const element = document.getElementById('careList');
+            if (care.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có lịch chăm sóc nào. Nhấn "Thêm lịch chăm sóc" để bắt đầu.</p>';
+                return;
+            }
+            
+            let html = '<table><thead><tr><th>Vật nuôi</th><th>Loại chăm sóc</th><th>Ngày</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>';
+            care.forEach(item => {
+                const statusClass = item.status === 'Đã thực hiện' ? 'status-done' : 'status-pending';
+                html += `
+                    <tr>
+                        <td>${item.code || 'N/A'} - ${item.type || 'N/A'}</td>
+                        <td>${item.care_type}</td>
+                        <td>${item.care_date}</td>
+                        <td><span class="${statusClass}">${item.status}</span></td>
+                        <td>
+                            <button onclick="updateStatus(${item.id}, '${item.status === 'Đã thực hiện' ? 'Chưa thực hiện' : 'Đã thực hiện'}')" class="btn btn-sm btn-primary">
+                                ${item.status === 'Đã thực hiện' ? 'Hoàn tác' : 'Hoàn thành'}
+                            </button>
+                            <button onclick="deleteCare(${item.id})" class="btn btn-sm btn-danger">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            element.innerHTML = html;
+        }
+
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = 'Thêm lịch chăm sóc';
+            resetModalForm('careModal');
+            document.getElementById('care_date').valueAsDate = new Date();
+            openModal('careModal');
+        }
+
+        async function saveCare(event) {
+            event.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('animal_id', document.getElementById('animal_id').value);
+            formData.append('care_type', document.getElementById('care_type').value);
+            formData.append('care_date', document.getElementById('care_date').value);
+            formData.append('description', document.getElementById('description').value);
+            formData.append('status', document.getElementById('status').value);
+            
+            try {
+                const response = await fetch('../api/api_care.php?action=add', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    closeModal('careModal');
+                    loadCare();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                alert('Có lỗi xảy ra!');
+            }
+        }
+
+        async function updateStatus(id, newStatus) {
+            const formData = new FormData();
+            formData.append('id', id);
+            formData.append('status', newStatus);
+            
+            try {
+                const response = await fetch('../api/api_care.php?action=update_status', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    loadCare();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        async function deleteCare(id) {
+            if (!confirm('Bạn có chắc muốn xóa lịch chăm sóc này?')) return;
+            
+            const formData = new FormData();
+            formData.append('id', id);
+            
+            try {
+                const response = await fetch('../api/api_care.php?action=delete', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    loadCare();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        // Modal functions được handle bởi modal.js
+
+        function handleLogout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                fetch('../php/logout.php', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = 'login.html';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    window.location.href = 'login.html';
+                });
+            }
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('careModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // Load dữ liệu khi trang load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAnimals();
+            loadCare();
+        });
+
+        // Hàm hiển thị modal
+        function showAbout() {
+            document.getElementById('aboutModal').style.display = 'block';
+        }
+        
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+        
+        function closeModal(modalId) {
+            if (modalId) {
+                document.getElementById(modalId).style.display = 'none';
+            } else {
+                document.getElementById('careModal').style.display = 'none';
+            }
+        }
+
+        // Đóng modal khi click bên ngoài
+        window.onclick = function(event) {
+            const aboutModal = document.getElementById('aboutModal');
+            const helpModal = document.getElementById('helpModal');
+            const careModal = document.getElementById('careModal');
+            if (event.target == aboutModal) {
+                aboutModal.style.display = 'none';
+            }
+            if (event.target == helpModal) {
+                helpModal.style.display = 'none';
+            }
+            if (event.target == careModal) {
+                closeModal();
+            }
+        }
+    </script>
+
+    <!-- Modal Giới thiệu -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('aboutModal')">&times;</span>
+            <h2>Giới thiệu Trang Trại Xanh</h2>
+            <div class="about-content">
+                <h3>Hệ thống quản lý chăn nuôi thông minh</h3>
+                <p><strong>Phiên bản:</strong> 2.0</p>
+                <p><strong>Ngày phát hành:</strong> Tháng 12, 2024</p>
+                
+                <h4>Tính năng chính:</h4>
+                <ul>
+                    <li>Thống kê tổng quan trang trại</li>
+                    <li>Quản lý thông tin vật nuôi</li>
+                    <li>Lịch tiêm phòng và vaccine</li>
+                    <li>Theo dõi chăm sóc sức khỏe</li>
+                    <li>Quản lý thức ăn và dinh dưỡng</li>
+                    <li>Theo dõi cân nặng và tăng trưởng</li>
+                </ul>
+                
+                <h4>Mục tiêu:</h4>
+                <p>Giúp người chăn nuôi quản lý trang trại hiệu quả, theo dõi sức khỏe vật nuôi và tối ưu hóa năng suất.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Trợ giúp -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('helpModal')">&times;</span>
+            <h2>Trợ giúp - Quản lý Chăm sóc</h2>
+            <div class="help-content">
+                <h3>Quản lý Chăm sóc:</h3>
+                <ol>
+                    <li><strong>Thêm lịch chăm sóc:</strong> Click nút "Thêm lịch chăm sóc" → Điền thông tin → Lưu</li>
+                    <li><strong>Cập nhật trạng thái:</strong> Click nút "Hoàn thành" hoặc "Hoàn tác"</li>
+                    <li><strong>Xóa bản ghi:</strong> Click nút "Xóa" → Xác nhận</li>
+                </ol>
+                
+                <h3>Mẹo sử dụng:</h3>
+                <ul>
+                    <li>Lập lịch chăm sóc định kỳ cho từng vật nuôi</li>
+                    <li>Mô tả chi tiết các hoạt động chăm sóc</li>
+                    <li>Cập nhật trạng thái ngay sau khi hoàn thành</li>
+                    <li>Theo dõi tình trạng sức khỏe qua các lần chăm sóc</li>
+                </ul>
+                
+                <h3>Thông tin cần nhập:</h3>
+                <ul>
+                    <li><strong>Vật nuôi:</strong> Chọn từ danh sách có sẵn</li>
+                    <li><strong>Loại chăm sóc:</strong> Khám sức khỏe, tắm rửa, v.v.</li>
+                    <li><strong>Ngày chăm sóc:</strong> Ngày thực hiện</li>
+                    <li><strong>Mô tả:</strong> Chi tiết hoạt động chăm sóc</li>
+                    <li><strong>Trạng thái:</strong> Chưa thực hiện / Đã thực hiện</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+    <script src="../js/modal.js"></script>
+    <script src="../js/script.js"></script>
+</body>
+</html>

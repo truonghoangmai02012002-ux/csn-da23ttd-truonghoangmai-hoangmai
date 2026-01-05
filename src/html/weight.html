@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Cân nặng</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <!-- Header với logo và thanh công cụ -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                    <path d="M50 20 L35 40 L50 35 L65 40 Z" fill="#FFF"/>
+                    <rect x="45" y="35" width="10" height="25" fill="#8B4513"/>
+                    <path d="M30 60 Q50 50 70 60 L70 75 Q50 85 30 75 Z" fill="#FFD700"/>
+                    <circle cx="40" cy="68" r="3" fill="#FFF"/>
+                    <circle cx="60" cy="68" r="3" fill="#FFF"/>
+                </svg>
+            </div>
+            <div class="app-title">
+                <h1>Trang Trại Xanh</h1>
+                <p>Hệ thống quản lý chăn nuôi thông minh</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <nav class="top-nav">
+                <a href="#" onclick="showAbout()">Giới thiệu</a>
+                <a href="#" onclick="showHelp()">Trợ giúp</a>
+                <a href="#" onclick="handleLogout()">Đăng xuất</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h2>Quản lý Chăn nuôi</h2>
+            <nav>
+                <a href="dashboard.html">Tổng quan</a>
+                <a href="animals.html">Vật nuôi</a>
+                <a href="vaccinations.html">Tiêm phòng</a>
+                <a href="care.html">Chăm sóc</a>
+                <a href="feeding.html">Thức ăn</a>
+                <a href="weight.html" class="active">Cân nặng</a>
+                <a href="animal_sales.html">Xuất chuồng bán</a>
+            </nav>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1>Quản lý Cân nặng</h1>
+                <button onclick="showAddModal()" class="btn btn-primary">+ Thêm bản ghi cân nặng</button>
+            </div>
+
+            <div class="card">
+                <div id="weightList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal thêm -->
+    <div id="weightModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2>Thêm bản ghi cân nặng</h2>
+            <form id="weightForm" onsubmit="saveWeight(event)">
+                <div class="form-group">
+                    <label>Chọn vật nuôi *</label>
+                    <select id="animal_id" required>
+                        <option value="">-- Chọn vật nuôi --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Cân nặng (kg) *</label>
+                    <input type="number" id="weight" step="0.1" min="0" required placeholder="VD: 45.5">
+                </div>
+                <div class="form-group">
+                    <label>Ngày đo *</label>
+                    <input type="date" id="measurement_date" required>
+                </div>
+                <div class="form-group">
+                    <label>Ghi chú</label>
+                    <textarea id="notes" rows="3" placeholder="Ghi chú về tình trạng, sức khỏe..."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        async function loadAnimals() {
+            try {
+                const response = await fetch('../api/api_animals.php?action=list');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const select = document.getElementById('animal_id');
+                    select.innerHTML = '<option value="">-- Chọn vật nuôi --</option>';
+                    result.data.forEach(animal => {
+                        select.innerHTML += `<option value="${animal.id}">${animal.code} - ${animal.type}</option>`;
+                    });
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        async function loadWeight() {
+            try {
+                const response = await fetch('../api/api_weight.php?action=list');
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderWeight(result.data);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        function renderWeight(weights) {
+            const element = document.getElementById('weightList');
+            if (weights.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có bản ghi cân nặng nào. Nhấn "Thêm bản ghi cân nặng" để bắt đầu.</p>';
+                return;
+            }
+            
+            let html = '<table><thead><tr><th>Vật nuôi</th><th>Cân nặng</th><th>Ngày đo</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>';
+            weights.forEach(item => {
+                html += `
+                    <tr>
+                        <td>${item.code || 'N/A'} - ${item.type || 'N/A'}</td>
+                        <td><strong>${item.weight} kg</strong></td>
+                        <td>${item.measurement_date}</td>
+                        <td>${item.notes || ''}</td>
+                        <td>
+                            <button onclick="deleteWeight(${item.id})" class="btn btn-sm btn-danger">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            element.innerHTML = html;
+        }
+
+        function showAddModal() {
+            resetModalForm('weightModal');
+            document.getElementById('measurement_date').valueAsDate = new Date();
+            openModal('weightModal');
+        }
+
+        async function saveWeight(event) {
+            event.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('animal_id', document.getElementById('animal_id').value);
+            formData.append('weight', document.getElementById('weight').value);
+            formData.append('measurement_date', document.getElementById('measurement_date').value);
+            formData.append('notes', document.getElementById('notes').value);
+            
+            try {
+                const response = await fetch('../api/api_weight.php?action=add', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    closeModal('weightModal');
+                    loadWeight();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                alert('Có lỗi xảy ra!');
+            }
+        }
+
+        async function deleteWeight(id) {
+            if (!confirm('Bạn có chắc muốn xóa bản ghi này?')) return;
+            
+            const formData = new FormData();
+            formData.append('id', id);
+            
+            try {
+                const response = await fetch('../api/api_weight.php?action=delete', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    loadWeight();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        // Modal functions được handle bởi modal.js
+
+        function handleLogout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                fetch('../php/logout.php', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = 'login.html';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    window.location.href = 'login.html';
+                });
+            }
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('weightModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // Load dữ liệu khi trang load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAnimals();
+            loadWeight();
+        });
+
+        // Hàm hiển thị modal
+        function showAbout() {
+            document.getElementById('aboutModal').style.display = 'block';
+        }
+        
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+        
+        function closeModal(modalId) {
+            if (modalId) {
+                document.getElementById(modalId).style.display = 'none';
+            } else {
+                document.getElementById('weightModal').style.display = 'none';
+            }
+        }
+
+        function handleLogout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                fetch('../php/logout.php', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = 'login.html';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    window.location.href = 'login.html';
+                });
+            }
+        }
+
+        // Đóng modal khi click bên ngoài
+        window.onclick = function(event) {
+            const aboutModal = document.getElementById('aboutModal');
+            const helpModal = document.getElementById('helpModal');
+            const weightModal = document.getElementById('weightModal');
+            if (event.target == aboutModal) {
+                aboutModal.style.display = 'none';
+            }
+            if (event.target == helpModal) {
+                helpModal.style.display = 'none';
+            }
+            if (event.target == weightModal) {
+                closeModal();
+            }
+        }
+    </script>
+
+    <!-- Modal Giới thiệu -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('aboutModal')">&times;</span>
+            <h2>Giới thiệu Trang Trại Xanh</h2>
+            <div class="about-content">
+                <h3>Hệ thống quản lý chăn nuôi thông minh</h3>
+                <p><strong>Phiên bản:</strong> 2.0</p>
+                <p><strong>Ngày phát hành:</strong> Tháng 12, 2024</p>
+                
+                <h4>Tính năng chính:</h4>
+                <ul>
+                    <li>Thống kê tổng quan trang trại</li>
+                    <li>Quản lý thông tin vật nuôi</li>
+                    <li>Lịch tiêm phòng và vaccine</li>
+                    <li>Theo dõi chăm sóc sức khỏe</li>
+                    <li>Quản lý thức ăn và dinh dưỡng</li>
+                    <li>Theo dõi cân nặng và tăng trưởng</li>
+                </ul>
+                
+                <h4>Mục tiêu:</h4>
+                <p>Giúp người chăn nuôi quản lý trang trại hiệu quả, theo dõi sức khỏe vật nuôi và tối ưu hóa năng suất.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Trợ giúp -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('helpModal')">&times;</span>
+            <h2>Trợ giúp - Quản lý Cân nặng</h2>
+            <div class="help-content">
+                <h3>Quản lý Cân nặng:</h3>
+                <ol>
+                    <li><strong>Thêm bản ghi cân nặng:</strong> Click nút "Thêm bản ghi cân nặng" → Điền thông tin → Lưu</li>
+                    <li><strong>Xóa bản ghi:</strong> Click nút "Xóa" → Xác nhận</li>
+                </ol>
+                
+                <h3>Mẹo sử dụng:</h3>
+                <ul>
+                    <li>Cân đều đặn để theo dõi tăng trưởng</li>
+                    <li>Ghi chú tình trạng sức khỏe khi cân</li>
+                    <li>So sánh với các lần cân trước để đánh giá</li>
+                    <li>Theo dõi xu hướng tăng/giảm cân</li>
+                </ul>
+                
+                <h3>Thông tin cần nhập:</h3>
+                <ul>
+                    <li><strong>Vật nuôi:</strong> Chọn từ danh sách có sẵn</li>
+                    <li><strong>Cân nặng:</strong> Số kg chính xác</li>
+                    <li><strong>Ngày cân:</strong> Ngày thực hiện cân</li>
+                    <li><strong>Ghi chú:</strong> Tình trạng sức khỏe, điều kiện cân</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+    <script src="../js/modal.js"></script>
+    <script src="../js/script.js"></script>
+</body>
+</html>

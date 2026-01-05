@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Vật nuôi</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <!-- Header với logo và thanh công cụ -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                    <path d="M50 20 L35 40 L50 35 L65 40 Z" fill="#FFF"/>
+                    <rect x="45" y="35" width="10" height="25" fill="#8B4513"/>
+                    <path d="M30 60 Q50 50 70 60 L70 75 Q50 85 30 75 Z" fill="#FFD700"/>
+                    <circle cx="40" cy="68" r="3" fill="#FFF"/>
+                    <circle cx="60" cy="68" r="3" fill="#FFF"/>
+                </svg>
+            </div>
+            <div class="app-title">
+                <h1>Trang Trại Xanh</h1>
+                <p>Hệ thống quản lý chăn nuôi thông minh</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <nav class="top-nav">
+                <a href="#" onclick="showAbout()">Giới thiệu</a>
+                <a href="#" onclick="showHelp()">Trợ giúp</a>
+                <a href="#" onclick="handleLogout()">Đăng xuất</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h2>Quản lý Chăn nuôi</h2>
+            <nav>
+                <a href="dashboard.html">Tổng quan</a>
+                <a href="animals.html" class="active">Vật nuôi</a>
+                <a href="vaccinations.html">Tiêm phòng</a>
+                <a href="care.html">Chăm sóc</a>
+                <a href="feeding.html">Thức ăn</a>
+                <a href="weight.html">Cân nặng</a>
+                <a href="animal_sales.html">Xuất chuồng bán</a>
+            </nav>
+        </div>
+
+        <div class="main-content">
+        <div class="header">
+            <h1>Quản lý Vật nuôi</h1>
+            <button onclick="showAddModal()" class="btn btn-primary">+ Thêm vật nuôi</button>
+        </div>
+
+        <div class="card">
+            <div id="animalsList"></div>
+        </div>
+    </div>
+
+    <!-- Modal thêm/sửa -->
+    <div id="animalModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Thêm vật nuôi</h2>
+            <form id="animalForm" onsubmit="saveAnimal(event)">
+                <input type="hidden" id="animalId">
+                <div class="form-group">
+                    <label>Mã số *</label>
+                    <input type="text" id="code" required>
+                </div>
+                <div class="form-group">
+                    <label>Loại *</label>
+                    <input type="text" id="type" placeholder="VD: Heo, Bò, Gà..." required>
+                </div>
+                <div class="form-group">
+                    <label>Tuổi (tháng) *</label>
+                    <input type="number" id="age" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Giới tính *</label>
+                    <select id="gender" required>
+                        <option value="Đực">Đực</option>
+                        <option value="Cái">Cái</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tình trạng sức khỏe *</label>
+                    <input type="text" id="health_status" value="Khỏe mạnh" required>
+                </div>
+                <div class="form-group">
+                    <label>Ngày nhập *</label>
+                    <input type="date" id="entry_date" required>
+                </div>
+                <div class="form-group">
+                    <label>Ghi chú</label>
+                    <textarea id="notes" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+
+        async function loadAnimals() {
+            try {
+                const response = await fetch('../api/api_animals.php?action=list');
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderAnimals(result.data);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        function renderAnimals(animals) {
+            const element = document.getElementById('animalsList');
+            if (animals.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có vật nuôi nào. Nhấn "Thêm vật nuôi" để bắt đầu.</p>';
+                return;
+            }
+            
+            let html = '<table><thead><tr><th>Mã số</th><th>Loại</th><th>Tuổi</th><th>Giới tính</th><th>Sức khỏe</th><th>Ngày nhập</th><th>Thao tác</th></tr></thead><tbody>';
+            animals.forEach(animal => {
+                html += `
+                    <tr>
+                        <td>${animal.code}</td>
+                        <td>${animal.type}</td>
+                        <td>${animal.age} tháng</td>
+                        <td>${animal.gender}</td>
+                        <td>${animal.health_status}</td>
+                        <td>${animal.entry_date}</td>
+                        <td>
+                            <button onclick="editAnimal(${animal.id})" class="btn btn-sm btn-primary">Sửa</button>
+                            <button onclick="deleteAnimal(${animal.id})" class="btn btn-sm btn-danger">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            element.innerHTML = html;
+        }
+
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = 'Thêm vật nuôi';
+            resetModalForm('animalModal');
+            document.getElementById('entry_date').valueAsDate = new Date();
+            openModal('animalModal');
+        }
+
+        async function editAnimal(id) {
+            try {
+                const response = await fetch(`../api/api_animals.php?action=get&id=${id}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const animal = result.data;
+                    document.getElementById('modalTitle').textContent = 'Sửa vật nuôi';
+                    document.getElementById('animalId').value = animal.id;
+                    document.getElementById('code').value = animal.code;
+                    document.getElementById('type').value = animal.type;
+                    document.getElementById('age').value = animal.age;
+                    document.getElementById('gender').value = animal.gender;
+                    document.getElementById('health_status').value = animal.health_status;
+                    document.getElementById('entry_date').value = animal.entry_date;
+                    document.getElementById('notes').value = animal.notes || '';
+                    openModal('animalModal');
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        async function saveAnimal(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('animalId').value;
+            const formData = new FormData();
+            
+            if (id) formData.append('id', id);
+            formData.append('code', document.getElementById('code').value);
+            formData.append('type', document.getElementById('type').value);
+            formData.append('age', document.getElementById('age').value);
+            formData.append('gender', document.getElementById('gender').value);
+            formData.append('health_status', document.getElementById('health_status').value);
+            formData.append('entry_date', document.getElementById('entry_date').value);
+            formData.append('notes', document.getElementById('notes').value);
+            
+            const action = id ? 'update' : 'add';
+            
+            try {
+                const response = await fetch(`../api/api_animals.php?action=${action}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    closeModal('animalModal');
+                    loadAnimals();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                alert('Có lỗi xảy ra!');
+            }
+        }
+
+        async function deleteAnimal(id) {
+            if (!confirm('Bạn có chắc muốn xóa vật nuôi này?')) return;
+            
+            const formData = new FormData();
+            formData.append('id', id);
+            
+            try {
+                const response = await fetch('../api/api_animals.php?action=delete', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    loadAnimals();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        // Modal functions được handle bởi modal.js
+
+        loadAnimals();
+        
+        // Hàm hiển thị modal
+        function showAbout() {
+            document.getElementById('aboutModal').style.display = 'block';
+        }
+        
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+        
+        function handleLogout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                fetch('../php/logout.php', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = 'login.html';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    window.location.href = 'login.html';
+                });
+            }
+        }
+        
+        // Đóng modal khi click bên ngoài
+        window.onclick = function(event) {
+            const aboutModal = document.getElementById('aboutModal');
+            const helpModal = document.getElementById('helpModal');
+            const animalModal = document.getElementById('animalModal');
+            if (event.target == aboutModal) {
+                aboutModal.style.display = 'none';
+            }
+            if (event.target == helpModal) {
+                helpModal.style.display = 'none';
+            }
+            if (event.target == animalModal) {
+                closeModal();
+            }
+        }
+    </script>
+
+    <!-- Modal Giới thiệu -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('aboutModal')">&times;</span>
+            <h2>Giới thiệu Trang Trại Xanh</h2>
+            <div class="about-content">
+                <h3>Hệ thống quản lý chăn nuôi thông minh</h3>
+                <p><strong>Phiên bản:</strong> 2.0</p>
+                <p><strong>Ngày phát hành:</strong> Tháng 12, 2024</p>
+                
+                <h4>Tính năng chính:</h4>
+                <ul>
+                    <li>Thống kê tổng quan trang trại</li>
+                    <li>Quản lý thông tin vật nuôi</li>
+                    <li>Lịch tiêm phòng và vaccine</li>
+                    <li>Theo dõi chăm sóc sức khỏe</li>
+                    <li>Quản lý thức ăn và dinh dưỡng</li>
+                    <li>Theo dõi cân nặng và tăng trưởng</li>
+                </ul>
+                
+                <h4>Mục tiêu:</h4>
+                <p>Giúp người chăn nuôi quản lý trang trại hiệu quả, theo dõi sức khỏe vật nuôi và tối ưu hóa năng suất.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Trợ giúp -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('helpModal')">&times;</span>
+            <h2>Trợ giúp - Quản lý Vật nuôi</h2>
+            <div class="help-content">
+                <h3>Quản lý Vật nuôi:</h3>
+                <ol>
+                    <li><strong>Thêm vật nuôi mới:</strong> Click nút "Thêm vật nuôi" → Điền thông tin → Lưu</li>
+                    <li><strong>Sửa thông tin:</strong> Click nút "Sửa" trong bảng → Cập nhật → Lưu</li>
+                    <li><strong>Xóa vật nuôi:</strong> Click nút "Xóa" → Xác nhận</li>
+                </ol>
+                
+                <h3>Mẹo sử dụng:</h3>
+                <ul>
+                    <li>Đặt mã số duy nhất cho mỗi vật nuôi (VD: H001, B002, G003)</li>
+                    <li>Cập nhật tình trạng sức khỏe thường xuyên</li>
+                    <li>Ghi chú chi tiết về đặc điểm riêng của từng con</li>
+                    <li>Nhập đúng ngày nhập để theo dõi thời gian nuôi</li>
+                </ul>
+                
+                <h3>Thông tin cần nhập:</h3>
+                <ul>
+                    <li><strong>Mã số:</strong> Mã định danh duy nhất</li>
+                    <li><strong>Loại:</strong> Heo, Bò, Gà, Vịt, v.v.</li>
+                    <li><strong>Tuổi:</strong> Tính theo tháng</li>
+                    <li><strong>Giới tính:</strong> Đực hoặc Cái</li>
+                    <li><strong>Tình trạng sức khỏe:</strong> Khỏe mạnh, Ốm, Điều trị...</li>
+                    <li><strong>Ngày nhập:</strong> Ngày đưa vào trang trại</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+
+
+
+
+
+    <script src="../js/modal.js"></script>
+    <script src="../js/script.js"></script>
+</body>
+</html>

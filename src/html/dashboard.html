@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Quản lý Chăn nuôi</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <!-- Header với logo và thanh công cụ -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                    <path d="M50 20 L35 40 L50 35 L65 40 Z" fill="#FFF"/>
+                    <rect x="45" y="35" width="10" height="25" fill="#8B4513"/>
+                    <path d="M30 60 Q50 50 70 60 L70 75 Q50 85 30 75 Z" fill="#FFD700"/>
+                    <circle cx="40" cy="68" r="3" fill="#FFF"/>
+                    <circle cx="60" cy="68" r="3" fill="#FFF"/>
+                </svg>
+            </div>
+            <div class="app-title">
+                <h1>Trang Trại Xanh</h1>
+                <p>Hệ thống quản lý chăn nuôi thông minh</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="user-info" id="userInfo">
+                <span class="user-name" id="userName">Đang tải...</span>
+                <span class="user-mode" id="userMode"></span>
+            </div>
+            <nav class="top-nav">
+                <a href="#" onclick="showAbout()">Giới thiệu</a>
+                <a href="#" onclick="showHelp()">Trợ giúp</a>
+                <a href="#" onclick="handleAuth()" id="authButton">Đăng nhập</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h2>Quản lý Chăn nuôi</h2>
+            <nav>
+                <a href="dashboard.html" class="active">Tổng quan</a>
+                <a href="animals.html">Vật nuôi</a>
+                <a href="vaccinations.html">Tiêm phòng</a>
+                <a href="care.html">Chăm sóc</a>
+                <a href="feeding.html">Thức ăn</a>
+                <a href="weight.html">Cân nặng</a>
+                <a href="animal_sales.html">Xuất chuồng bán</a>
+                </nav>
+        </div>
+
+        <div class="main-content">
+        <div class="header">
+            <h1>Tổng quan</h1>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card clickable" onclick="navigateToAnimals()">
+                <h3>Tổng vật nuôi</h3>
+                <p class="stat-number" id="totalAnimals">0</p>
+                <div class="stat-breakdown" id="animalBreakdown"></div>
+                <p class="stat-label">Click để xem chi tiết</p>
+            </div>
+            <div class="stat-card clickable sales-card" onclick="navigateToSales()">
+                <h3>Doanh thu tháng này</h3>
+                <p class="stat-number" id="monthlyRevenue">0 VNĐ</p>
+                <p class="stat-sub" id="monthlySales">0 con đã bán</p>
+                <p class="stat-label">Xuất chuồng bán</p>
+            </div>
+            <div class="stat-card clickable urgent-card" onclick="navigateToCare()">
+                <h3>Lịch chăm sóc sắp tới</h3>
+                <p class="stat-number" id="upcomingCare">0</p>
+                <div class="stat-breakdown" id="careBreakdown"></div>
+                <p class="stat-label">Trong 7 ngày tới</p>
+            </div>
+            <div class="stat-card clickable vaccine-card" onclick="navigateToVaccinations()">
+                <h3>Lịch tiêm phòng sắp tới</h3>
+                <p class="stat-number" id="upcomingVaccinations">0</p>
+                <div class="stat-breakdown" id="vaccineBreakdown"></div>
+                <p class="stat-label">Trong 30 ngày tới</p>
+            </div>
+            <div class="stat-card clickable profit-card" onclick="navigateToSales()">
+                <h3>Lợi nhuận tháng này</h3>
+                <p class="stat-number" id="profitMargin">0 VNĐ</p>
+                <div class="stat-breakdown" id="profitBreakdown"></div>
+                <p class="stat-label">Doanh thu - Chi phí thức ăn</p>
+            </div>
+            <div class="stat-card clickable feed-card" onclick="navigateToFeeding()">
+                <h3>Chi phí thức ăn tháng này</h3>
+                <p class="stat-number" id="monthlyFeedCost">0 VNĐ</p>
+                <div class="stat-breakdown" id="feedCostBreakdown"></div>
+                <p class="stat-label">TB/ngày: <span id="avgDailyFeedCost">0 VNĐ</span></p>
+            </div>
+            <div class="stat-card clickable" onclick="navigateToWeight()">
+                <h3>Theo dõi cân nặng</h3>
+                <p class="stat-number" id="totalWeightRecords">0</p>
+                <div class="stat-breakdown" id="weightBreakdown"></div>
+                <p class="stat-label">Tổng số lần cân</p>
+            </div>
+            <div class="stat-card clickable" onclick="navigateToFeeding()">
+                <h3>Quản lý thức ăn</h3>
+                <p class="stat-number" id="totalFeedingRecords">0</p>
+                <div class="stat-breakdown" id="feedingBreakdown"></div>
+                <p class="stat-label">Hôm nay</p>
+            </div>
+        </div>
+
+        <!-- Quick Actions với liên kết thông minh -->
+        <div class="quick-actions">
+            <div class="action-card" onclick="navigateToAnimals('add')">
+                <h4>Thêm vật nuôi mới</h4>
+                <p>Thêm thông tin vật nuôi vào hệ thống quản lý</p>
+                <button class="action-btn">Thêm ngay</button>
+            </div>
+            <div class="action-card" onclick="navigateToSales('add')">
+                <h4>Xuất chuồng bán</h4>
+                <p>Tạo đơn bán vật nuôi</p>
+                <button class="action-btn">Bán ngay</button>
+            </div>
+            <div class="action-card" onclick="navigateToVaccinations('add')">
+                <h4>Lập lịch tiêm phòng</h4>
+                <p>Tạo lịch tiêm vaccine cho vật nuôi</p>
+                <button class="action-btn">Lập lịch</button>
+            </div>
+            <div class="action-card" onclick="navigateToWeight('add')">
+                <h4>Ghi nhận cân nặng</h4>
+                <p>Theo dõi tăng trưởng của vật nuôi</p>
+                <button class="action-btn">Ghi nhận</button>
+            </div>
+        </div>
+
+        <!-- Thống kê chi tiết với liên kết -->
+        <div class="dashboard-grid">
+            <div class="card clickable-chart" onclick="navigateToAnimals('filter-type')">
+                <h3>Thống kê theo loại <span class="chart-link">👆 Click để lọc</span></h3>
+                <div id="byTypeChart"></div>
+            </div>
+            <div class="card clickable-chart" onclick="navigateToAnimals('filter-gender')">
+                <h3>Thống kê theo giới tính <span class="chart-link">👆 Click để lọc</span></h3>
+                <div id="byGenderChart"></div>
+            </div>
+            <div class="card clickable-chart" onclick="navigateToAnimals('filter-health')">
+                <h3>Tình trạng sức khỏe <span class="chart-link">👆 Click để lọc</span></h3>
+                <div id="byHealthChart"></div>
+            </div>
+            <div class="card clickable-chart" onclick="navigateToAnimals('filter-age')">
+                <h3>Phân bố theo độ tuổi <span class="chart-link">👆 Click để lọc</span></h3>
+                <div id="byAgeChart"></div>
+            </div>
+            <div class="card clickable-chart" onclick="navigateToVaccinations('status')">
+                <h3>Tình trạng tiêm phòng <span class="chart-link">👆 Click để xem</span></h3>
+                <div id="vaccineStatusChart"></div>
+            </div>
+            <div class="card clickable-chart" onclick="navigateToWeight('growth')">
+                <h3>Hiệu suất tăng trưởng theo loại <span class="chart-link">👆 Click để xem chi tiết</span></h3>
+                <div id="growthByTypeChart"></div>
+            </div>
+            <div class="card clickable-chart" onclick="navigateToWeight('individual')">
+                <h3>Tỷ lệ tăng trưởng cá thể <span class="chart-link">👆 Click để xem chi tiết</span></h3>
+                <div id="growthTable"></div>
+            </div>
+        </div>
+
+        <!-- Cảnh báo và thông báo quan trọng -->
+        <div class="alerts-section" id="alertsSection"></div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>Tổng quan hiệu suất trang trại</h3>
+                <button onclick="window.location.href='animals.html'" class="btn btn-sm btn-primary">Xem chi tiết</button>
+            </div>
+            <div id="farmPerformanceOverview"></div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>Lịch chăm sóc sắp tới (7 ngày)</h3>
+                <button onclick="window.location.href='care.html'" class="btn btn-sm btn-primary">Xem tất cả</button>
+            </div>
+            <div id="upcomingCareList"></div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>Lịch tiêm phòng sắp tới (30 ngày)</h3>
+                <button onclick="window.location.href='vaccinations.html'" class="btn btn-sm btn-primary">Xem tất cả</button>
+            </div>
+            <div id="upcomingVaccinationsList"></div>
+        </div>
+    </div>
+
+    <!-- Modal Giới thiệu -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('aboutModal')">&times;</span>
+            <h2>Giới thiệu Trang Trại Xanh</h2>
+            <div class="about-content">
+                <h3>Hệ thống quản lý chăn nuôi thông minh</h3>
+                <p><strong>Phiên bản:</strong> 2.0</p>
+                <p><strong>Ngày phát hành:</strong> Tháng 12, 2024</p>
+                
+                <h4>Tính năng chính:</h4>
+                <ul>
+                    <li>Thống kê tổng quan trang trại</li>
+                    <li>Quản lý thông tin vật nuôi</li>
+                    <li>Lịch tiêm phòng và vaccine</li>
+                    <li>Theo dõi chăm sóc sức khỏe</li>
+                    <li>Quản lý thức ăn và dinh dưỡng</li>
+                    <li>Theo dõi cân nặng và tăng trưởng</li>
+                </ul>
+                
+                <h4>Mục tiêu:</h4>
+                <p>Giúp người chăn nuôi quản lý trang trại hiệu quả, theo dõi sức khỏe vật nuôi và tối ưu hóa năng suất.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Trợ giúp -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('helpModal')">&times;</span>
+            <h2>Trợ giúp sử dụng</h2>
+            <div class="help-content">
+                <h3>Bắt đầu nhanh:</h3>
+                <ol>
+                    <li><strong>Thêm vật nuôi:</strong> Vào mục "Vật nuôi" → Click "Thêm vật nuôi"</li>
+                    <li><strong>Lập lịch tiêm phòng:</strong> Vào "Tiêm phòng" → Chọn vật nuôi → Nhập thông tin vaccine</li>
+                    <li><strong>Theo dõi cân nặng:</strong> Vào "Cân nặng" → Ghi nhận cân nặng định kỳ</li>
+                    <li><strong>Xem thống kê:</strong> Trang "Tổng quan" hiển thị báo cáo tự động</li>
+                </ol>
+                
+                <h3>Mẹo sử dụng:</h3>
+                <ul>
+                    <li>Đặt mã số duy nhất cho mỗi vật nuôi để dễ quản lý</li>
+                    <li>Cập nhật cân nặng thường xuyên để theo dõi tăng trưởng</li>
+                    <li>Đặt lịch tiêm phòng trước để không bỏ lỡ</li>
+                    <li>Ghi chú chi tiết về tình trạng sức khỏe</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Hàm hiển thị modal
+        function showAbout() {
+            document.getElementById('aboutModal').style.display = 'block';
+        }
+        
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+        
+        function handleLogout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                fetch('../php/logout.php', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = 'login.html';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    window.location.href = 'login.html';
+                });
+            }
+        }
+        
+        // Đóng modal khi click bên ngoài
+        window.onclick = function(event) {
+            const aboutModal = document.getElementById('aboutModal');
+            const helpModal = document.getElementById('helpModal');
+            if (event.target == aboutModal) {
+                aboutModal.style.display = 'none';
+            }
+            if (event.target == helpModal) {
+                helpModal.style.display = 'none';
+            }
+        }
+
+    <script>
+        async function loadStatistics() {
+            try {
+                const response = await fetch('../api/api_statistics.php');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const data = result.data;
+                    
+                    // Cập nhật số liệu cơ bản
+                    document.getElementById('totalAnimals').textContent = data.total_animals;
+                    document.getElementById('upcomingCare').textContent = data.upcoming_care.length;
+                    document.getElementById('upcomingVaccinations').textContent = data.upcoming_vaccinations.length;
+                    document.getElementById('totalWeightRecords').textContent = data.total_weight_records;
+                    document.getElementById('totalFeedingRecords').textContent = data.today_feeding_records;
+                    document.getElementById('monthlySales').textContent = data.monthly_sales + ' con đã bán';
+                    
+                    // Cập nhật doanh thu và lợi nhuận
+                    const revenue = data.monthly_revenue || 0;
+                    const feedCost = data.monthly_feed_cost || 0;
+                    const profit = data.profit_margin || 0;
+                    const avgDailyFeedCost = data.avg_daily_feed_cost || 0;
+                    
+                    document.getElementById('monthlyRevenue').textContent = formatCurrency(revenue);
+                    document.getElementById('profitMargin').textContent = formatCurrency(profit);
+                    document.getElementById('monthlyFeedCost').textContent = formatCurrency(feedCost);
+                    document.getElementById('avgDailyFeedCost').textContent = formatCurrency(avgDailyFeedCost);
+                    
+                    // Cập nhật breakdown cho từng thẻ
+                    updateAnimalBreakdown(data.by_type);
+                    updateCareBreakdown(data.upcoming_care);
+                    updateVaccineBreakdown(data.upcoming_vaccinations);
+                    updateWeightBreakdown(data.growth_data);
+                    updateFeedingBreakdown(data.today_feeding_records, data.total_feeding_records);
+                    updateProfitBreakdown(data.profit_percentage);
+                    updateFeedCostBreakdown(feedCost, revenue);
+                    
+                    // Render charts với khả năng click
+                    renderClickableChart('byTypeChart', data.by_type, 'type', 'count');
+                    renderClickableChart('byGenderChart', data.by_gender, 'gender', 'count');
+                    renderClickableChart('byHealthChart', data.by_health, 'health_status', 'count');
+                    renderClickableChart('byAgeChart', data.by_age, 'age_group', 'count');
+                    renderClickableChart('vaccineStatusChart', data.vaccine_status, 'vaccine_status', 'count');
+                    renderGrowthByTypeChart(data.growth_by_type);
+                    renderGrowthTable(data.growth_data);
+                    renderFarmPerformanceOverview(data);
+                    renderUpcomingCare(data.upcoming_care);
+                    renderUpcomingVaccinations(data.upcoming_vaccinations);
+                    
+                    // Hiển thị cảnh báo
+                    renderAlerts(data);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                showErrorMessage('Không thể tải dữ liệu thống kê');
+            }
+        }
+
+        // Hàm điều hướng thông minh
+        function navigateToAnimals(action = '') {
+            let url = 'animals.html';
+            if (action === 'add') url += '#add';
+            else if (action === 'filter-type') url += '#filter-type';
+            else if (action === 'filter-gender') url += '#filter-gender';
+            else if (action === 'filter-health') url += '#filter-health';
+            window.location.href = url;
+        }
+
+        function navigateToSales(action = '') {
+            let url = 'animal_sales.html';
+            if (action === 'add') url += '#add';
+            window.location.href = url;
+        }
+
+        function navigateToCare(action = '') {
+            let url = 'care.html';
+            if (action === 'add') url += '#add';
+            window.location.href = url;
+        }
+
+        function navigateToVaccinations(action = '') {
+            let url = 'vaccinations.html';
+            if (action === 'add') url += '#add';
+            window.location.href = url;
+        }
+
+        function navigateToWeight(action = '') {
+            let url = 'weight.html';
+            if (action === 'add') url += '#add';
+            else if (action === 'growth') url += '#growth';
+            window.location.href = url;
+        }
+
+        function navigateToFeeding(action = '') {
+            let url = 'feeding.html';
+            if (action === 'add') url += '#add';
+            window.location.href = url;
+        }
+
+        // Cập nhật breakdown cho các thẻ thống kê
+        function updateAnimalBreakdown(byType) {
+            const element = document.getElementById('animalBreakdown');
+            if (byType.length === 0) {
+                element.innerHTML = '<small>Chưa có dữ liệu</small>';
+                return;
+            }
+            
+            let html = '<small>';
+            byType.slice(0, 3).forEach((item, index) => {
+                if (index > 0) html += ' • ';
+                html += `${item.type}: ${item.count}`;
+            });
+            if (byType.length > 3) html += ` • +${byType.length - 3} loại khác`;
+            html += '</small>';
+            element.innerHTML = html;
+        }
+
+        function updateCareBreakdown(upcomingCare) {
+            const element = document.getElementById('careBreakdown');
+            if (upcomingCare.length === 0) {
+                element.innerHTML = '<small style="color: #28a745;">Không có lịch khẩn cấp</small>';
+                return;
+            }
+            
+            const urgent = upcomingCare.filter(item => {
+                const careDate = new Date(item.care_date);
+                const today = new Date();
+                const diffTime = careDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                return diffDays <= 2;
+            });
+            
+            let html = '<small>';
+            if (urgent.length > 0) {
+                html += `<span style="color: #dc3545;">${urgent.length} khẩn cấp</span>`;
+                if (upcomingCare.length > urgent.length) {
+                    html += ` • ${upcomingCare.length - urgent.length} bình thường`;
+                }
+            } else {
+                html += `${upcomingCare.length} lịch sắp tới`;
+            }
+            html += '</small>';
+            element.innerHTML = html;
+        }
+
+        function updateVaccineBreakdown(upcomingVaccinations) {
+            const element = document.getElementById('vaccineBreakdown');
+            if (upcomingVaccinations.length === 0) {
+                element.innerHTML = '<small style="color: #28a745;">Không có lịch sắp tới</small>';
+                return;
+            }
+            
+            const urgent = upcomingVaccinations.filter(item => {
+                const vaccineDate = new Date(item.next_date);
+                const today = new Date();
+                const diffTime = vaccineDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                return diffDays <= 7;
+            });
+            
+            let html = '<small>';
+            if (urgent.length > 0) {
+                html += `<span style="color: #ffc107;">${urgent.length} trong tuần</span>`;
+                if (upcomingVaccinations.length > urgent.length) {
+                    html += ` • ${upcomingVaccinations.length - urgent.length} khác`;
+                }
+            } else {
+                html += `${upcomingVaccinations.length} lịch sắp tới`;
+            }
+            html += '</small>';
+            element.innerHTML = html;
+        }
+
+        function updateWeightBreakdown(growthData) {
+            const element = document.getElementById('weightBreakdown');
+            if (growthData.length === 0) {
+                element.innerHTML = '<small>Chưa có dữ liệu tăng trưởng</small>';
+                return;
+            }
+            
+            const avgGrowth = growthData.reduce((sum, item) => sum + item.growth_rate, 0) / growthData.length;
+            element.innerHTML = `<small>TB tăng trưởng: ${avgGrowth.toFixed(1)}%</small>`;
+        }
+
+        function updateFeedingBreakdown(todayRecords, totalRecords) {
+            const element = document.getElementById('feedingBreakdown');
+            element.innerHTML = `<small>Tổng cộng: ${totalRecords} bản ghi</small>`;
+        }
+
+        // Cập nhật breakdown cho lợi nhuận
+        function updateProfitBreakdown(profitPercentage) {
+            const element = document.getElementById('profitBreakdown');
+            const percentage = profitPercentage || 0;
+            let color = '#28a745'; // Xanh lá cho lợi nhuận tốt
+            if (percentage < 0) color = '#dc3545'; // Đỏ cho lỗ
+            else if (percentage < 20) color = '#ffc107'; // Vàng cho lợi nhuận thấp
+            
+            element.innerHTML = `<small style="color: ${color};">Tỷ lệ lợi nhuận: ${percentage.toFixed(1)}%</small>`;
+        }
+
+        // Cập nhật breakdown cho chi phí thức ăn
+        function updateFeedCostBreakdown(feedCost, revenue) {
+            const element = document.getElementById('feedCostBreakdown');
+            const percentage = revenue > 0 ? (feedCost / revenue * 100) : 0;
+            let color = '#28a745'; // Xanh lá cho tỷ lệ tốt
+            if (percentage > 70) color = '#dc3545'; // Đỏ cho tỷ lệ cao
+            else if (percentage > 50) color = '#ffc107'; // Vàng cho tỷ lệ trung bình
+            
+            element.innerHTML = `<small style="color: ${color};">${percentage.toFixed(1)}% doanh thu</small>`;
+        }
+
+        // Render chart có thể click
+        function renderClickableChart(elementId, data, labelKey, valueKey) {
+            const element = document.getElementById(elementId);
+            if (data.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có dữ liệu</p>';
+                return;
+            }
+            
+            let html = '<div class="chart-bars">';
+            const maxValue = Math.max(...data.map(item => item[valueKey]));
+            
+            data.forEach(item => {
+                const percentage = (item[valueKey] / maxValue) * 100;
+                html += `
+                    <div class="chart-item clickable-chart-item" onclick="filterByChartItem('${labelKey}', '${item[labelKey]}')">
+                        <span class="chart-label">${item[labelKey]}</span>
+                        <div class="chart-bar-container">
+                            <div class="chart-bar" style="width: ${percentage}%"></div>
+                        </div>
+                        <span class="chart-value">${item[valueKey]}</span>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            element.innerHTML = html;
+        }
+
+        // Lọc theo item trong chart
+        function filterByChartItem(filterType, filterValue) {
+            let url = 'animals.html';
+            if (filterType === 'type') url += `#filter-type=${encodeURIComponent(filterValue)}`;
+            else if (filterType === 'gender') url += `#filter-gender=${encodeURIComponent(filterValue)}`;
+            else if (filterType === 'health_status') url += `#filter-health=${encodeURIComponent(filterValue)}`;
+            else if (filterType === 'age_group') url += `#filter-age=${encodeURIComponent(filterValue)}`;
+            else if (filterType === 'vaccine_status') url = `vaccinations.html#status=${encodeURIComponent(filterValue)}`;
+            window.location.href = url;
+        }
+
+        // Render chart hiệu suất tăng trưởng theo loại
+        function renderGrowthByTypeChart(data) {
+            const element = document.getElementById('growthByTypeChart');
+            if (data.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có dữ liệu tăng trưởng</p>';
+                return;
+            }
+            
+            let html = '<div class="growth-type-chart">';
+            data.forEach(item => {
+                const growthColor = item.avg_growth_rate > 15 ? '#28a745' : 
+                                  item.avg_growth_rate > 5 ? '#ffc107' : '#dc3545';
+                html += `
+                    <div class="growth-type-item" onclick="navigateToWeight('type=${item.type}')">
+                        <div class="growth-type-header">
+                            <span class="growth-type-name">${item.type}</span>
+                            <span class="growth-type-count">${item.total_animals} con</span>
+                        </div>
+                        <div class="growth-metrics">
+                            <div class="growth-metric">
+                                <span class="metric-label">Tăng trưởng TB:</span>
+                                <span class="metric-value" style="color: ${growthColor};">${item.avg_growth_rate}%</span>
+                            </div>
+                            <div class="growth-metric">
+                                <span class="metric-label">Kg/ngày:</span>
+                                <span class="metric-value">${item.avg_daily_growth}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            element.innerHTML = html;
+        }
+
+        // Hiển thị cảnh báo
+        function renderAlerts(data) {
+            const element = document.getElementById('alertsSection');
+            let alerts = [];
+            
+            // Cảnh báo chăm sóc khẩn cấp
+            const urgentCare = data.upcoming_care.filter(item => {
+                const careDate = new Date(item.care_date);
+                const today = new Date();
+                const diffTime = careDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                return diffDays <= 1;
+            });
+            
+            if (urgentCare.length > 0) {
+                alerts.push({
+                    type: 'danger',
+                    title: 'Cảnh báo chăm sóc khẩn cấp!',
+                    message: `Có ${urgentCare.length} lịch chăm sóc cần thực hiện trong 24h tới`,
+                    action: () => navigateToCare()
+                });
+            }
+            
+            // Cảnh báo tiêm phòng
+            const urgentVaccines = data.upcoming_vaccinations.filter(item => {
+                const vaccineDate = new Date(item.next_date);
+                const today = new Date();
+                const diffTime = vaccineDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                return diffDays <= 3;
+            });
+            
+            if (urgentVaccines.length > 0) {
+                alerts.push({
+                    type: 'warning',
+                    title: 'Lịch tiêm phòng sắp tới',
+                    message: `Có ${urgentVaccines.length} lịch tiêm phòng trong 3 ngày tới`,
+                    action: () => navigateToVaccinations()
+                });
+            }
+            
+            // Cảnh báo vật nuôi ít
+            if (data.total_animals < 5) {
+                alerts.push({
+                    type: 'info',
+                    title: 'Số lượng vật nuôi ít',
+                    message: 'Bạn có thể thêm vật nuôi mới để mở rộng trang trại',
+                    action: () => navigateToAnimals('add')
+                });
+            }
+            
+            // Cảnh báo chi phí thức ăn cao
+            const feedCostRatio = data.monthly_revenue > 0 ? (data.monthly_feed_cost / data.monthly_revenue * 100) : 0;
+            if (feedCostRatio > 70) {
+                alerts.push({
+                    type: 'warning',
+                    title: 'Chi phí thức ăn cao',
+                    message: `Chi phí thức ăn chiếm ${feedCostRatio.toFixed(1)}% doanh thu. Cần tối ưu hóa`,
+                    action: () => navigateToFeeding()
+                });
+            }
+            
+            // Cảnh báo tăng trưởng chậm
+            const avgGrowthRate = data.growth_data.length > 0 ? 
+                data.growth_data.reduce((sum, item) => sum + item.growth_rate, 0) / data.growth_data.length : 0;
+            if (avgGrowthRate < 5 && data.growth_data.length > 0) {
+                alerts.push({
+                    type: 'warning',
+                    title: 'Tăng trưởng chậm',
+                    message: `Tỷ lệ tăng trưởng trung bình chỉ ${avgGrowthRate.toFixed(1)}%. Cần kiểm tra chế độ dinh dưỡng`,
+                    action: () => navigateToWeight('growth')
+                });
+            }
+            
+            if (alerts.length === 0) {
+                element.innerHTML = '';
+                return;
+            }
+            
+            let html = '<div class="alerts-container">';
+            alerts.forEach((alert, index) => {
+                html += `
+                    <div class="alert alert-${alert.type}" onclick="handleAlertClick(${index})">
+                        <div class="alert-content">
+                            <strong>${alert.title}</strong>
+                            <p>${alert.message}</p>
+                        </div>
+                        <button class="alert-action">Xem ngay</button>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            element.innerHTML = html;
+            
+            // Lưu actions để sử dụng
+            window.alertActions = alerts.map(alert => alert.action);
+        }
+
+        // Xử lý click alert
+        function handleAlertClick(index) {
+            if (window.alertActions && window.alertActions[index]) {
+                window.alertActions[index]();
+            }
+        }
+
+        // Utility functions
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('vi-VN', {
+                style: 'currency',
+                currency: 'VND'
+            }).format(amount);
+        }
+
+        function showErrorMessage(message) {
+            const alertsSection = document.getElementById('alertsSection');
+            alertsSection.innerHTML = `
+                <div class="alert alert-danger">
+                    <div class="alert-content">
+                        <strong>Lỗi!</strong>
+                        <p>${message}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderChart(elementId, data, labelKey, valueKey) {
+            // Fallback cho compatibility
+            renderClickableChart(elementId, data, labelKey, valueKey);
+        }
+
+        function renderGrowthTable(data) {
+            const element = document.getElementById('growthTable');
+            if (data.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có dữ liệu cân nặng</p>';
+                return;
+            }
+            
+            let html = '<table><thead><tr><th>Mã số</th><th>Loại</th><th>Tăng trưởng</th><th>Kg/ngày</th></tr></thead><tbody>';
+            data.forEach(item => {
+                html += `
+                    <tr>
+                        <td>${item.code}</td>
+                        <td>${item.type}</td>
+                        <td>${item.growth_rate}%</td>
+                        <td>${item.daily_growth} kg</td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            element.innerHTML = html;
+        }
+
+        function renderGrowthTable(data) {
+            const element = document.getElementById('growthTable');
+            if (data.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có dữ liệu cân nặng</p>';
+                return;
+            }
+            
+            let html = '<table><thead><tr><th>Mã số</th><th>Loại</th><th>Tăng trưởng</th><th>Kg/ngày</th></tr></thead><tbody>';
+            data.forEach(item => {
+                html += `
+                    <tr>
+                        <td>${item.code}</td>
+                        <td>${item.type}</td>
+                        <td>${item.growth_rate}%</td>
+                        <td>${item.daily_growth} kg</td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            element.innerHTML = html;
+        }
+
+        function renderUpcomingCare(data) {
+            const element = document.getElementById('upcomingCareList');
+            if (data.length === 0) {
+                element.innerHTML = '<p class="no-data">Không có lịch chăm sóc sắp tới <br><a href="care.html" class="btn btn-sm btn-primary" style="margin-top: 10px;">Thêm lịch chăm sóc</a></p>';
+                return;
+            }
+            
+            let html = '<table class="dashboard-table"><thead><tr><th>Ngày</th><th>Mã số</th><th>Loại</th><th>Loại chăm sóc</th><th>Thao tác</th></tr></thead><tbody>';
+            data.slice(0, 5).forEach(item => { // Chỉ hiển thị 5 item đầu
+                const isUrgent = new Date(item.care_date) <= new Date(Date.now() + 2*24*60*60*1000); // Trong 2 ngày tới
+                html += `
+                    <tr class="${isUrgent ? 'urgent-row' : ''}" onclick="window.location.href='care.html'">
+                        <td><strong>${item.care_date}</strong> ${isUrgent ? '<span class="urgent-badge">Khẩn cấp</span>' : ''}</td>
+                        <td>${item.code}</td>
+                        <td>${item.type}</td>
+                        <td>${item.care_type}</td>
+                        <td><button class="btn btn-xs btn-success" onclick="event.stopPropagation(); markCareComplete(${item.id})">Hoàn thành</button></td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            if (data.length > 5) {
+                html += `<p style="text-align: center; margin-top: 10px;"><a href="care.html">Xem thêm ${data.length - 5} lịch khác...</a></p>`;
+            }
+            element.innerHTML = html;
+        }
+
+        function renderUpcomingVaccinations(data) {
+            const element = document.getElementById('upcomingVaccinationsList');
+            if (data.length === 0) {
+                element.innerHTML = '<p class="no-data">Không có lịch tiêm phòng sắp tới <br><a href="vaccinations.html" class="btn btn-sm btn-primary" style="margin-top: 10px;">Lập lịch tiêm phòng</a></p>';
+                return;
+            }
+            
+            let html = '<table class="dashboard-table"><thead><tr><th>Ngày</th><th>Mã số</th><th>Loại</th><th>Vắc-xin</th><th>Thao tác</th></tr></thead><tbody>';
+            data.slice(0, 5).forEach(item => { // Chỉ hiển thị 5 item đầu
+                const isUrgent = new Date(item.next_date) <= new Date(Date.now() + 7*24*60*60*1000); // Trong 7 ngày tới
+                html += `
+                    <tr class="${isUrgent ? 'urgent-row' : ''}" onclick="window.location.href='vaccinations.html'">
+                        <td><strong>${item.next_date}</strong> ${isUrgent ? '<span class="urgent-badge">Sắp tới</span>' : ''}</td>
+                        <td>${item.code}</td>
+                        <td>${item.type}</td>
+                        <td>${item.vaccine_name}</td>
+                        <td><button class="btn btn-xs btn-primary" onclick="event.stopPropagation(); window.location.href='vaccinations.html'">Tiêm ngay</button></td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            if (data.length > 5) {
+                html += `<p style="text-align: center; margin-top: 10px;"><a href="vaccinations.html">Xem thêm ${data.length - 5} lịch khác...</a></p>`;
+            }
+            element.innerHTML = html;
+        }
+
+        // Hàm đánh dấu hoàn thành chăm sóc
+        async function markCareComplete(careId) {
+            try {
+                const formData = new FormData();
+                formData.append('id', careId);
+                formData.append('status', 'Đã thực hiện');
+                
+                const response = await fetch('../api/api_care.php?action=update_status', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('Đã đánh dấu hoàn thành!');
+                    loadStatistics(); // Reload để cập nhật danh sách
+                } else {
+                    alert('❌ Lỗi: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                alert('❌ Có lỗi xảy ra!');
+            }
+        }
+
+        // Tự động refresh dữ liệu mỗi 5 phút
+        setInterval(loadStatistics, 5 * 60 * 1000);
+
+        // Xử lý trạng thái đăng nhập
+        function updateUserInfo() {
+            const isLoggedIn = localStorage.getItem('user_logged_in') === 'true';
+            const userMode = localStorage.getItem('user_mode');
+            const userInfo = JSON.parse(localStorage.getItem('user_info') || '{}');
+            
+            const userNameEl = document.getElementById('userName');
+            const userModeEl = document.getElementById('userMode');
+            const authButtonEl = document.getElementById('authButton');
+            
+            if (isLoggedIn) {
+                userNameEl.textContent = userInfo.name || 'Người dùng';
+                userModeEl.textContent = 'Đã đăng nhập';
+                userModeEl.className = 'user-mode logged-in';
+                authButtonEl.textContent = 'Đăng xuất';
+                authButtonEl.onclick = handleLogout;
+            } else if (userMode === 'guest') {
+                userNameEl.textContent = userInfo.name || 'Khách';
+                userModeEl.textContent = 'Chế độ khách';
+                userModeEl.className = 'user-mode guest';
+                authButtonEl.textContent = 'Đăng nhập';
+                authButtonEl.onclick = () => window.location.href = 'login.html';
+            } else {
+                userNameEl.textContent = 'Chưa đăng nhập';
+                userModeEl.textContent = 'Chế độ offline';
+                userModeEl.className = 'user-mode';
+                authButtonEl.textContent = 'Đăng nhập';
+                authButtonEl.onclick = () => window.location.href = 'login.html';
+            }
+        }
+        
+        // Xử lý nút auth
+        function handleAuth() {
+            const isLoggedIn = localStorage.getItem('user_logged_in') === 'true';
+            if (isLoggedIn) {
+                handleLogout();
+            } else {
+                window.location.href = 'login.html';
+            }
+        }
+        
+        // Cập nhật hàm handleLogout
+        function handleLogout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?\n\nLưu ý:\n• Dữ liệu hiện tại sẽ được giữ lại\n• Bạn có thể đăng nhập lại bất kỳ lúc nào\n• Hoặc tiếp tục sử dụng chế độ khách')) {
+                localStorage.setItem('user_logged_in', 'false');
+                localStorage.setItem('user_mode', 'guest');
+                localStorage.setItem('user_info', JSON.stringify({
+                    name: 'Khách',
+                    email: 'guest@demo.com',
+                    farm_name: 'Trang trại Demo'
+                }));
+                updateUserInfo();
+                alert('Đã đăng xuất! Bạn đang ở chế độ khách.');
+            }
+        }
+        
+        // Load dữ liệu lần đầu
+        updateUserInfo();
+        loadStatistics();
+
+        // Render tổng quan hiệu suất trang trại
+        function renderFarmPerformanceOverview(data) {
+            const element = document.getElementById('farmPerformanceOverview');
+            
+            const totalAnimals = data.total_animals || 0;
+            const monthlyRevenue = data.monthly_revenue || 0;
+            const monthlyFeedCost = data.monthly_feed_cost || 0;
+            const profitMargin = data.profit_margin || 0;
+            const avgGrowthRate = data.growth_data.length > 0 ? 
+                data.growth_data.reduce((sum, item) => sum + item.growth_rate, 0) / data.growth_data.length : 0;
+            
+            // Tính điểm hiệu suất tổng thể (0-100)
+            let performanceScore = 0;
+            if (totalAnimals > 0) performanceScore += Math.min(totalAnimals * 2, 20); // Tối đa 20 điểm
+            if (profitMargin > 0) performanceScore += Math.min(profitMargin / 1000000 * 10, 30); // Tối đa 30 điểm
+            if (avgGrowthRate > 0) performanceScore += Math.min(avgGrowthRate * 2, 30); // Tối đa 30 điểm
+            if (data.upcoming_care.length === 0) performanceScore += 10; // 10 điểm nếu không có lịch khẩn cấp
+            if (data.upcoming_vaccinations.length === 0) performanceScore += 10; // 10 điểm nếu tiêm phòng đầy đủ
+            
+            performanceScore = Math.min(performanceScore, 100);
+            
+            let performanceLevel = 'Cần cải thiện';
+            let performanceColor = '#dc3545';
+            if (performanceScore >= 80) {
+                performanceLevel = 'Xuất sắc';
+                performanceColor = '#28a745';
+            } else if (performanceScore >= 60) {
+                performanceLevel = 'Tốt';
+                performanceColor = '#17a2b8';
+            } else if (performanceScore >= 40) {
+                performanceLevel = 'Trung bình';
+                performanceColor = '#ffc107';
+            }
+            
+            let html = `
+                <div class="performance-overview">
+                    <div class="performance-score">
+                        <div class="score-circle" style="border-color: ${performanceColor};">
+                            <span class="score-number" style="color: ${performanceColor};">${Math.round(performanceScore)}</span>
+                            <span class="score-label">điểm</span>
+                        </div>
+                        <div class="score-info">
+                            <h4 style="color: ${performanceColor};">${performanceLevel}</h4>
+                            <p>Hiệu suất trang trại tổng thể</p>
+                        </div>
+                    </div>
+                    <div class="performance-metrics">
+                        <div class="metric-row">
+                            <span class="metric-icon">🐄</span>
+                            <span class="metric-text">Tổng vật nuôi: <strong>${totalAnimals}</strong></span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-icon">💰</span>
+                            <span class="metric-text">Doanh thu tháng: <strong>${formatCurrency(monthlyRevenue)}</strong></span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-icon">📈</span>
+                            <span class="metric-text">Tăng trưởng TB: <strong>${avgGrowthRate.toFixed(1)}%</strong></span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-icon">🌱</span>
+                            <span class="metric-text">Lợi nhuận: <strong style="color: ${profitMargin >= 0 ? '#28a745' : '#dc3545'};">${formatCurrency(profitMargin)}</strong></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            element.innerHTML = html;
+        }
+    </script>
+    </div>
+
+
+
+
+
+    <script src="../js/script.js"></script>
+</body>
+</html>

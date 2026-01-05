@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Ký - Quản Lý Trang Trại</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="auth-page">
+    <div class="container">
+        <div class="form-container">
+            <div class="logo-section">
+                <div class="logo">
+                    <svg width="80" height="80" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                        <path d="M50 20 L35 40 L50 35 L65 40 Z" fill="#FFF"/>
+                        <rect x="45" y="35" width="10" height="25" fill="#8B4513"/>
+                        <path d="M30 60 Q50 50 70 60 L70 75 Q50 85 30 75 Z" fill="#FFD700"/>
+                        <circle cx="40" cy="68" r="3" fill="#FFF"/>
+                        <circle cx="60" cy="68" r="3" fill="#FFF"/>
+                    </svg>
+                </div>
+                <h1>Trang Trại Xanh</h1>
+                <p class="tagline">Hệ thống quản lý trang trại thông minh</p>
+            </div>
+
+            <div class="form active">
+                <h2>Đăng Ký Tài Khoản</h2>
+                
+                <!-- Thông báo đăng ký tùy chọn -->
+                <div class="optional-login-notice">
+                    <p><strong>Lưu ý:</strong> Đăng ký để lưu dữ liệu cá nhân, hoặc dùng thử miễn phí!</p>
+                </div>
+
+                <!-- Benefits của việc đăng ký -->
+                <div class="benefits-section">
+                    <h3>Lợi ích khi đăng ký:</h3>
+                    <ul class="benefits-list">
+                        <li>Lưu trữ dữ liệu cá nhân an toàn</li>
+                        <li>Backup tự động trên cloud</li>
+                        <li>Truy cập từ nhiều thiết bị</li>
+                        <li>Báo cáo chi tiết và xuất Excel</li>
+                        <li>Hỗ trợ kỹ thuật ưu tiên</li>
+                    </ul>
+                </div>
+
+                <form onsubmit="handleRegister(event)">
+                    <div class="input-group">
+                        <label for="registerName">Họ và tên *</label>
+                        <input type="text" id="registerName" placeholder="VD: Nguyễn Văn A">
+                    </div>
+                    <div class="input-group">
+                        <label for="registerFarmName">Tên trang trại *</label>
+                        <input type="text" id="registerFarmName" placeholder="VD: Trang Trại Xanh ABC">
+                    </div>
+                    <div class="input-group">
+                        <label for="registerEmail">Email *</label>
+                        <input type="email" id="registerEmail" placeholder="VD: admin@farm.com">
+                    </div>
+                    <div class="input-group">
+                        <label for="registerPassword">Mật khẩu *</label>
+                        <input type="password" id="registerPassword" placeholder="Tối thiểu 6 ký tự">
+                    </div>
+                    <div class="input-group">
+                        <label for="registerConfirmPassword">Xác nhận mật khẩu *</label>
+                        <input type="password" id="registerConfirmPassword" placeholder="Nhập lại mật khẩu">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Đăng Ký Miễn Phí</button>
+                </form>
+
+                <!-- Nút dùng thử -->
+                <div class="guest-access">
+                    <p class="or-divider">hoặc</p>
+                    <button onclick="continueAsGuest()" class="btn btn-secondary btn-guest">
+                        Dùng thử ngay không cần đăng ký
+                    </button>
+                    <p class="guest-note">Trải nghiệm đầy đủ tính năng với dữ liệu demo</p>
+                </div>
+
+                <p class="switch-form">
+                    Đã có tài khoản? <a href="login.html">Đăng nhập</a> | 
+                    <a href="dashboard.html">Xem demo</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script>
+    // Xử lý đăng ký
+    async function handleRegister(event) {
+        event.preventDefault();
+        
+        const name = document.getElementById('registerName').value;
+        const farmName = document.getElementById('registerFarmName').value;
+        const email = document.getElementById('registerEmail').value;
+        const password = document.getElementById('registerPassword').value;
+        const confirmPassword = document.getElementById('registerConfirmPassword').value;
+        
+        // Validation
+        if (!name || !farmName || !email || !password || !confirmPassword) {
+            alert('Vui lòng điền đầy đủ thông tin!');
+            return;
+        }
+        
+        if (password.length < 6) {
+            alert('Mật khẩu phải có ít nhất 6 ký tự!');
+            return;
+        }
+        
+        if (password !== confirmPassword) {
+            alert('Mật khẩu xác nhận không khớp!');
+            return;
+        }
+        
+        try {
+            const formData = new FormData();
+            formData.append('name', name);
+            formData.append('farm_name', farmName);
+            formData.append('email', email);
+            formData.append('password', password);
+            
+            const response = await fetch('../php/register.php', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('Đăng ký thành công!\n\nTài khoản đã được tạo\nBạn có thể đăng nhập ngay bây giờ');
+                window.location.href = 'login.html';
+            } else {
+                alert('❌ ' + result.message);
+            }
+        } catch (error) {
+            console.error('Lỗi đăng ký:', error);
+            alert('❌ Có lỗi xảy ra khi đăng ký!');
+        }
+    }
+    
+    // Tiếp tục mà không đăng ký
+    function continueAsGuest() {
+        if (confirm('Dùng thử ngay?\n\nBạn sẽ có thể:\n• Trải nghiệm đầy đủ tính năng\n• Sử dụng dữ liệu demo có sẵn\n• Thêm/sửa/xóa dữ liệu tự do\n\nLưu ý: Dữ liệu sẽ không được lưu cá nhân')) {
+            localStorage.setItem('user_logged_in', 'false');
+            localStorage.setItem('user_mode', 'guest');
+            localStorage.setItem('user_info', JSON.stringify({
+                name: 'Người dùng dùng thử',
+                email: 'trial@demo.com',
+                farm_name: 'Trang trại Demo'
+            }));
+            window.location.href = 'dashboard.html';
+        }
+    }
+    
+    // Kiểm tra nếu đã đăng nhập
+    window.onload = function() {
+        const isLoggedIn = localStorage.getItem('user_logged_in');
+        if (isLoggedIn === 'true') {
+            if (confirm('Bạn đã có tài khoản rồi. Muốn vào dashboard?')) {
+                window.location.href = 'dashboard.html';
+            }
+        }
+    }
+    
+
+    </script>
+
+    <script src="../js/script.js"></script>
+</body>
+</html>

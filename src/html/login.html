@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập - Quản Lý Trang Trại</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="auth-page">
+    <div class="container">
+        <div class="form-container">
+            <div class="logo-section">
+                <div class="logo">
+                    <svg width="80" height="80" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                        <path d="M50 20 L35 40 L50 35 L65 40 Z" fill="#FFF"/>
+                        <rect x="45" y="35" width="10" height="25" fill="#8B4513"/>
+                        <path d="M30 60 Q50 50 70 60 L70 75 Q50 85 30 75 Z" fill="#FFD700"/>
+                        <circle cx="40" cy="68" r="3" fill="#FFF"/>
+                        <circle cx="60" cy="68" r="3" fill="#FFF"/>
+                    </svg>
+                </div>
+                <h1>Trang Trại Xanh</h1>
+                <p class="tagline">Hệ thống quản lý trang trại thông minh</p>
+            </div>
+
+            <div class="form active">
+                <h2>Đăng Nhập</h2>
+                
+                <!-- Thông báo đăng nhập tùy chọn -->
+                <div class="optional-login-notice">
+                    <p><strong>Lưu ý:</strong> Bạn có thể sử dụng hệ thống mà không cần đăng nhập!</p>
+                </div>
+
+                <form onsubmit="handleLogin(event)">
+                    <div class="input-group">
+                        <label for="loginEmail">Email</label>
+                        <input type="email" id="loginEmail" placeholder="Nhập email của bạn">
+                    </div>
+                    <div class="input-group">
+                        <label for="loginPassword">Mật khẩu</label>
+                        <input type="password" id="loginPassword" placeholder="Nhập mật khẩu">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Đăng Nhập</button>
+                </form>
+
+                <!-- Nút tiếp tục không đăng nhập -->
+                <div class="guest-access">
+                    <p class="or-divider">hoặc</p>
+                    <button onclick="continueAsGuest()" class="btn btn-secondary btn-guest">
+                        Tiếp tục mà không đăng nhập
+                    </button>
+                    <p class="guest-note">Sử dụng với dữ liệu demo, không lưu thông tin cá nhân</p>
+                </div>
+
+                <p class="switch-form">
+                    Chưa có tài khoản? <a href="register.html">Đăng ký ngay</a> | 
+                    <a href="dashboard.html">Xem demo</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script>
+    // Xử lý đăng nhập
+    async function handleLogin(event) {
+        event.preventDefault();
+        
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+        
+        if (!email || !password) {
+            alert('Vui lòng nhập đầy đủ email và mật khẩu!');
+            return;
+        }
+        
+        try {
+            const formData = new FormData();
+            formData.append('email', email);
+            formData.append('password', password);
+            
+            const response = await fetch('../php/login.php', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('Đăng nhập thành công!');
+                localStorage.setItem('user_logged_in', 'true');
+                localStorage.setItem('user_info', JSON.stringify(result.user));
+                window.location.href = 'dashboard.html';
+            } else {
+                alert('❌ ' + result.message);
+            }
+        } catch (error) {
+            console.error('Lỗi đăng nhập:', error);
+            alert('❌ Có lỗi xảy ra khi đăng nhập!');
+        }
+    }
+    
+    // Tiếp tục mà không đăng nhập
+    function continueAsGuest() {
+        if (confirm('Bạn có chắc muốn tiếp tục mà không đăng nhập?\n\nƯu điểm:\n• Truy cập ngay lập tức\n• Xem đầy đủ tính năng\n• Sử dụng dữ liệu demo\n\nLưu ý:\n• Dữ liệu không được lưu cá nhân\n• Không thể backup\n• Chia sẻ dữ liệu với người dùng khác')) {
+            localStorage.setItem('user_logged_in', 'false');
+            localStorage.setItem('user_mode', 'guest');
+            localStorage.setItem('user_info', JSON.stringify({
+                name: 'Người dùng khách',
+                email: 'guest@demo.com',
+                farm_name: 'Trang trại Demo'
+            }));
+            window.location.href = 'dashboard.html';
+        }
+    }
+    
+    // Kiểm tra nếu đã đăng nhập
+    window.onload = function() {
+        const isLoggedIn = localStorage.getItem('user_logged_in');
+        if (isLoggedIn === 'true') {
+            if (confirm('Bạn đã đăng nhập rồi. Muốn vào dashboard?')) {
+                window.location.href = 'dashboard.html';
+            }
+        }
+        
+        // Điền sẵn tài khoản demo
+        document.getElementById('loginEmail').value = 'admin@farm.com';
+        document.getElementById('loginPassword').value = 'password';
+    }
+    
+
+    </script>
+
+    <script src="../js/script.js"></script>
+</body>
+</html>

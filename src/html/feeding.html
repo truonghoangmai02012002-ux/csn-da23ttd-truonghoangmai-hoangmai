@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Thức ăn</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <!-- Header với logo và thanh công cụ -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                    <path d="M50 20 L35 40 L50 35 L65 40 Z" fill="#FFF"/>
+                    <rect x="45" y="35" width="10" height="25" fill="#8B4513"/>
+                    <path d="M30 60 Q50 50 70 60 L70 75 Q50 85 30 75 Z" fill="#FFD700"/>
+                    <circle cx="40" cy="68" r="3" fill="#FFF"/>
+                    <circle cx="60" cy="68" r="3" fill="#FFF"/>
+                </svg>
+            </div>
+            <div class="app-title">
+                <h1>Trang Trại Xanh</h1>
+                <p>Hệ thống quản lý chăn nuôi thông minh</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <nav class="top-nav">
+                <a href="#" onclick="showAbout()">Giới thiệu</a>
+                <a href="#" onclick="showHelp()">Trợ giúp</a>
+                <a href="#" onclick="handleLogout()">Đăng xuất</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h2>Quản lý Chăn nuôi</h2>
+            <nav>
+                <a href="dashboard.html">Tổng quan</a>
+                <a href="animals.html">Vật nuôi</a>
+                <a href="vaccinations.html">Tiêm phòng</a>
+                <a href="care.html">Chăm sóc</a>
+                <a href="feeding.html" class="active">Thức ăn</a>
+                <a href="weight.html">Cân nặng</a>
+                <a href="animal_sales.html">Xuất chuồng bán</a>
+            </nav>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1>Quản lý Thức ăn</h1>
+                <button onclick="showAddModal()" class="btn btn-primary">+ Thêm thông tin thức ăn</button>
+            </div>
+
+            <div class="card">
+                <div id="feedingList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal thêm -->
+    <div id="feedingModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2>Thêm thông tin thức ăn</h2>
+            <form id="feedingForm" onsubmit="saveFeeding(event)">
+                <div class="form-group">
+                    <label>Chọn vật nuôi *</label>
+                    <select id="animal_id" required>
+                        <option value="">-- Chọn vật nuôi --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Loại thức ăn *</label>
+                    <input type="text" id="feed_type" placeholder="VD: Cám heo, Cỏ tươi, Thóc..." required>
+                </div>
+                <div class="form-group">
+                    <label>Số lượng *</label>
+                    <input type="number" id="quantity" step="0.1" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Đơn vị *</label>
+                    <select id="unit" required>
+                        <option value="kg">kg</option>
+                        <option value="g">g</option>
+                        <option value="tấn">tấn</option>
+                        <option value="lít">lít</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Ngày cho ăn *</label>
+                    <input type="date" id="feeding_date" required>
+                </div>
+                <div class="form-group">
+                    <label>Ghi chú</label>
+                    <textarea id="notes" rows="3" placeholder="Ghi chú thêm..."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        async function loadAnimals() {
+            try {
+                const response = await fetch('../api/api_animals.php?action=list');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const select = document.getElementById('animal_id');
+                    select.innerHTML = '<option value="">-- Chọn vật nuôi --</option>';
+                    result.data.forEach(animal => {
+                        select.innerHTML += `<option value="${animal.id}">${animal.code} - ${animal.type}</option>`;
+                    });
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        async function loadFeeding() {
+            try {
+                const response = await fetch('../api/api_feeding.php?action=list');
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderFeeding(result.data);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        function renderFeeding(feeding) {
+            const element = document.getElementById('feedingList');
+            if (feeding.length === 0) {
+                element.innerHTML = '<p class="no-data">Chưa có thông tin thức ăn nào. Nhấn "Thêm thông tin thức ăn" để bắt đầu.</p>';
+                return;
+            }
+            
+            let html = '<table><thead><tr><th>Vật nuôi</th><th>Loại thức ăn</th><th>Số lượng</th><th>Ngày cho ăn</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>';
+            feeding.forEach(item => {
+                html += `
+                    <tr>
+                        <td>${item.code || 'N/A'} - ${item.type || 'N/A'}</td>
+                        <td>${item.feed_type}</td>
+                        <td>${item.quantity} ${item.unit}</td>
+                        <td>${item.feeding_date}</td>
+                        <td>${item.notes || ''}</td>
+                        <td>
+                            <button onclick="deleteFeeding(${item.id})" class="btn btn-sm btn-danger">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            element.innerHTML = html;
+        }
+
+        function showAddModal() {
+            resetModalForm('feedingModal');
+            document.getElementById('feeding_date').valueAsDate = new Date();
+            openModal('feedingModal');
+        }
+
+        async function saveFeeding(event) {
+            event.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('animal_id', document.getElementById('animal_id').value);
+            formData.append('feed_type', document.getElementById('feed_type').value);
+            formData.append('quantity', document.getElementById('quantity').value);
+            formData.append('unit', document.getElementById('unit').value);
+            formData.append('feeding_date', document.getElementById('feeding_date').value);
+            formData.append('notes', document.getElementById('notes').value);
+            
+            try {
+                const response = await fetch('../api/api_feeding.php?action=add', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    closeModal('feedingModal');
+                    loadFeeding();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                alert('Có lỗi xảy ra!');
+            }
+        }
+
+        async function deleteFeeding(id) {
+            if (!confirm('Bạn có chắc muốn xóa bản ghi này?')) return;
+            
+            const formData = new FormData();
+            formData.append('id', id);
+            
+            try {
+                const response = await fetch('../api/api_feeding.php?action=delete', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    loadFeeding();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+            }
+        }
+
+        // Modal functions được handle bởi modal.js
+
+        // Hàm hiển thị modal
+        function showAbout() {
+            document.getElementById('aboutModal').style.display = 'block';
+        }
+        
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+        
+        function closeModal(modalId) {
+            if (modalId) {
+                document.getElementById(modalId).style.display = 'none';
+            } else {
+                document.getElementById('feedingModal').style.display = 'none';
+            }
+        }
+
+        function handleLogout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                fetch('../php/logout.php', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = 'login.html';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    window.location.href = 'login.html';
+                });
+            }
+        }
+
+        // Đóng modal khi click bên ngoài
+        window.onclick = function(event) {
+            const aboutModal = document.getElementById('aboutModal');
+            const helpModal = document.getElementById('helpModal');
+            const feedingModal = document.getElementById('feedingModal');
+            if (event.target == aboutModal) {
+                aboutModal.style.display = 'none';
+            }
+            if (event.target == helpModal) {
+                helpModal.style.display = 'none';
+            }
+            if (event.target == feedingModal) {
+                closeModal();
+            }
+        }
+
+        // Load dữ liệu khi trang load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAnimals();
+            loadFeeding();
+        });
+    </script>
+
+    <!-- Modal Giới thiệu -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('aboutModal')">&times;</span>
+            <h2>Giới thiệu Trang Trại Xanh</h2>
+            <div class="about-content">
+                <h3>Hệ thống quản lý chăn nuôi thông minh</h3>
+                <p><strong>Phiên bản:</strong> 2.0</p>
+                <p><strong>Ngày phát hành:</strong> Tháng 12, 2024</p>
+                
+                <h4>Tính năng chính:</h4>
+                <ul>
+                    <li>Thống kê tổng quan trang trại</li>
+                    <li>Quản lý thông tin vật nuôi</li>
+                    <li>Lịch tiêm phòng và vaccine</li>
+                    <li>Theo dõi chăm sóc sức khỏe</li>
+                    <li>Quản lý thức ăn và dinh dưỡng</li>
+                    <li>Theo dõi cân nặng và tăng trưởng</li>
+                </ul>
+                
+                <h4>Mục tiêu:</h4>
+                <p>Giúp người chăn nuôi quản lý trang trại hiệu quả, theo dõi sức khỏe vật nuôi và tối ưu hóa năng suất.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Trợ giúp -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('helpModal')">&times;</span>
+            <h2>Trợ giúp - Quản lý Thức ăn</h2>
+            <div class="help-content">
+                <h3>Quản lý Thức ăn:</h3>
+                <ol>
+                    <li><strong>Thêm thông tin thức ăn:</strong> Click nút "Thêm thông tin thức ăn" → Điền thông tin → Lưu</li>
+                    <li><strong>Xóa bản ghi:</strong> Click nút "Xóa" → Xác nhận</li>
+                </ol>
+                
+                <h3>Mẹo sử dụng:</h3>
+                <ul>
+                    <li>Ghi chép đầy đủ loại thức ăn và số lượng</li>
+                    <li>Chọn đúng đơn vị đo lường (kg, g, tấn, lít)</li>
+                    <li>Cập nhật thông tin hàng ngày để theo dõi chính xác</li>
+                    <li>Ghi chú thêm về chất lượng thức ăn nếu cần</li>
+                </ul>
+                
+                <h3>Thông tin cần nhập:</h3>
+                <ul>
+                    <li><strong>Vật nuôi:</strong> Chọn từ danh sách có sẵn</li>
+                    <li><strong>Loại thức ăn:</strong> Cám heo, cỏ tươi, thóc, v.v.</li>
+                    <li><strong>Số lượng:</strong> Khối lượng thức ăn</li>
+                    <li><strong>Đơn vị:</strong> kg, g, tấn, lít</li>
+                    <li><strong>Ngày cho ăn:</strong> Ngày thực hiện</li>
+                    <li><strong>Ghi chú:</strong> Thông tin bổ sung</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+    <script src="../js/modal.js"></script>
+    <script src="../js/script.js"></script>
+</body>
+</html>
